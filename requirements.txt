@@ -3,3 +3,4 @@ openpyxl
 openai
 python-pptx
 python-dotenv
+pytest
