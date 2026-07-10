@@ -95,12 +95,51 @@ def _overdue_tasks(tasks: pd.DataFrame, report_ts: pd.Timestamp) -> pd.DataFrame
 
 
 def _critical_at_risk_tasks(tasks: pd.DataFrame, report_ts: pd.Timestamp) -> pd.DataFrame:
+    """Critical tasks at risk, tagged with WHY -- two structurally different
+    triggers get lumped into one list here, and a downstream LLM reading only
+    the list (not this logic) can't tell them apart without an explicit tag:
+    - 'behind_baseline': real variance/float/baseline evidence of slippage.
+    - 'overdue_zero_float_no_baseline': critical, zero-or-negative float, and
+      past its deadline, but with NO baseline/variance data recorded -- there
+      is no slippage figure to report, only the fact that it's already late.
+    behind_baseline takes priority when a task happens to satisfy both, since
+    it's evidenced by an actual number rather than the absence of one.
+    """
     open_mask = ~tasks["status"].isin(CLOSED_STATUSES)
     negative_float = tasks["total_float"].fillna(0) < 0
     negative_variance = tasks["variance_days"].fillna(0) < 0
     slipped_baseline = tasks["baseline_finish"].notna() & (tasks["baseline_finish"] < report_ts)
-    at_risk = negative_float | negative_variance | slipped_baseline
-    return tasks[tasks["is_critical"] & open_mask & at_risk]
+    behind_baseline = negative_float | negative_variance | slipped_baseline
+
+    # A critical task that's already overdue with zero-or-negative float is at
+    # risk by definition, even with no variance/baseline data recorded --
+    # don't let missing baseline data hide a risk that's independently
+    # evidenced by the calendar. This catches critical tasks whose baseline
+    # was simply never filled in (see _missing_baseline_data_gaps).
+    is_overdue = tasks["end_date"].notna() & (tasks["end_date"] < report_ts) & open_mask
+    zero_or_negative_float = tasks["total_float"].fillna(0) <= 0
+    overdue_zero_float = is_overdue & zero_or_negative_float
+
+    at_risk_mask = tasks["is_critical"] & open_mask & (behind_baseline | overdue_zero_float)
+    result = tasks[at_risk_mask].copy()
+    result["risk_reason"] = "overdue_zero_float_no_baseline"
+    result.loc[behind_baseline.loc[result.index], "risk_reason"] = "behind_baseline"
+    return result
+
+
+def _missing_baseline_data_gaps(tasks: pd.DataFrame) -> list:
+    """Critical, zero-or-lower-float tasks with neither variance_days nor
+    baseline_finish recorded -- critical_at_risk can't weigh their slippage
+    without this data, so flag it explicitly rather than silently undercounting."""
+    zero_or_negative_float = tasks["total_float"].fillna(0) <= 0
+    missing_variance = tasks["variance_days"].isna()
+    missing_baseline = tasks["baseline_finish"].isna()
+    mask = tasks["is_critical"] & zero_or_negative_float & missing_variance & missing_baseline
+    return [
+        f"critical task '{row['task_name']}' has no baseline/variance data recorded "
+        f"-- risk may be undercounted."
+        for _, row in tasks[mask].iterrows()
+    ]
 
 
 def _schedule_variance_stats(tasks: pd.DataFrame) -> dict:
@@ -207,6 +246,7 @@ def compute_metrics(df: pd.DataFrame, report_date=None) -> dict:
     milestones, milestone_gaps = _milestones(tasks, report_ts)
     blockers, not_applicable_count = _blockers(tasks)
     data_gaps.extend(milestone_gaps)
+    data_gaps.extend(_missing_baseline_data_gaps(tasks))
 
     task_count = len(tasks)
     return {
@@ -228,7 +268,10 @@ def compute_metrics(df: pd.DataFrame, report_date=None) -> dict:
         },
         "critical_at_risk": {
             "count": int(len(critical_at_risk)),
-            "tasks": [_task_ref(row) for _, row in critical_at_risk.iterrows()],
+            "tasks": [
+                {**_task_ref(row), "risk_reason": row["risk_reason"]}
+                for _, row in critical_at_risk.iterrows()
+            ],
         },
         "schedule_variance": variance_stats,
         "milestones": milestones,
