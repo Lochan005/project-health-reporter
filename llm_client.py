@@ -22,15 +22,18 @@ CACHE_DIR = os.path.join(os.path.dirname(__file__), "cache")
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "tests", "fixtures")
 
 # Maps a specific call's role_name to the config.py MODELS/MAX_TOKENS key that
-# governs it. The three worker specialists all share the "worker" budget;
-# "merge" and "synthesis" are their own keys. Any role_name not listed here is
-# assumed to already be a valid MODELS/MAX_TOKENS key (e.g. calling with
-# "worker" directly).
+# governs it. The weekly worker specialists (and the two monthly-synthesis
+# specialists, TrendAnalyst/RecommendationsAnalyst) all share the "worker"
+# budget; "merge" and "synthesis" are their own keys, one per pipeline's final
+# combine call. Any role_name not listed here is assumed to already be a valid
+# MODELS/MAX_TOKENS key (e.g. calling with "worker" directly).
 CALL_KIND = {
     "schedule_analyst": "worker",
     "risk_blocker_analyst": "worker",
     "sentiment_analyst": "worker",
     "merge": "merge",
+    "trend_analyst": "worker",
+    "recommendations_analyst": "worker",
     "synthesis": "synthesis",
 }
 
