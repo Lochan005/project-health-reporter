@@ -7,11 +7,6 @@
     "Two pending customer sign-offs with no owner or target date ('Go Value discussion & Project Plan', 'Draft IAD discussion & Sign off')",
     "Unresolved cross-team dependency: 'TBD ,depends on 66,67,68' on the iSupplier integrations demo"
   ],
-  "blockers": [
-    "Go Value discussion & Project Plan -- awaiting sign-off, no owner/date",
-    "Draft IAD discussion & Sign off -- awaiting sign-off, no owner/date",
-    "Working integrations demo for iSupplier & Overall integration summary and next steps discussion -- blocked on tasks 66, 67, 68"
-  ],
   "data_gaps": [
     "3 On Hold tasks have no comment explaining the hold or an expected resume date",
     "No budget/cost data present in this plan -- this RAG verdict is schedule-only"
