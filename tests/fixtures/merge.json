@@ -1,0 +1,25 @@
+{
+  "rag_status": "AMBER",
+  "confidence": "medium",
+  "reasoning": "ScheduleAnalyst flags the schedule as at_risk: 12 critical-path tasks (e.g. 'Schedule for quality check', 'First Go-Live communication to all suppliers') have zero float and are already 41-63 days behind their original baseline finish dates, though overall % complete (86.6%) is ahead of % timeline elapsed (59.1%). RiskBlockerAnalyst rates severity medium, citing two pending sign-offs ('Go Value discussion & Project Plan', 'Draft IAD discussion & Sign off') and one explicit TBD dependency on tasks 66/67/68, plus 3 unexplained On Hold tasks. SentimentAnalyst notes the status commentary reads calmer than the schedule data warrants, with no escalation language despite the slippage. We resolve the conflict between the file's own Schedule Health (mostly Green on these tasks) and this more cautious read by weighting the deterministic critical-path variance and zero-float condition over the source RAG tags, which appear to reflect status at creation time rather than the accumulated baseline slip -- this pushes the verdict to AMBER rather than GREEN.",
+  "top_risks": [
+    "12 critical-path, zero-float tasks already 41-63 days behind baseline (quality-check and go-live communication workstreams)",
+    "Two pending customer sign-offs with no owner or target date ('Go Value discussion & Project Plan', 'Draft IAD discussion & Sign off')",
+    "Unresolved cross-team dependency: 'TBD ,depends on 66,67,68' on the iSupplier integrations demo"
+  ],
+  "blockers": [
+    "Go Value discussion & Project Plan -- awaiting sign-off, no owner/date",
+    "Draft IAD discussion & Sign off -- awaiting sign-off, no owner/date",
+    "Working integrations demo for iSupplier & Overall integration summary and next steps discussion -- blocked on tasks 66, 67, 68"
+  ],
+  "data_gaps": [
+    "3 On Hold tasks have no comment explaining the hold or an expected resume date",
+    "No budget/cost data present in this plan -- this RAG verdict is schedule-only"
+  ],
+  "recommended_actions": [
+    "Escalate the two pending sign-offs to the customer PM with a hard response date",
+    "Get an unblock date for tasks 66/67/68 from whichever team owns them",
+    "Re-baseline or explicitly re-plan the 12 critical-path tasks that have already slipped 41+ days so the go-live date reflects reality"
+  ],
+  "comparison_to_pm_reported_health": "Disagrees in part: the file's own Schedule Health column reads mostly Green across these critical-path tasks, but the orchestrator verdict is AMBER -- the source RAG tags don't appear to reflect the accumulated critical-path baseline slippage captured in Total Float/Variance, which this analysis weights more heavily."
+}

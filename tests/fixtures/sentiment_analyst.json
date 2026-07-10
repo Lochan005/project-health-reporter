@@ -1,0 +1,8 @@
+{
+  "sentiment": "cautiously_concerned",
+  "signals": [
+    "Repeated 'Yet to receive Sign off' language on both the Go Value discussion and Draft IAD sign-off tasks suggests the customer-side approval loop, not Zycus delivery, is the current pacing risk.",
+    "The 'TBD ,depends on 66,67,68' comment on the integrations demo task reads as an unresolved cross-team dependency rather than an actively-worked blocker.",
+    "No comment uses escalation language (e.g. 'urgent', 'at risk', 'escalate') despite 12 critical-path tasks already tracking 41-63 days behind baseline -- the tone in the status text is more neutral than the underlying schedule data warrants."
+  ]
+}

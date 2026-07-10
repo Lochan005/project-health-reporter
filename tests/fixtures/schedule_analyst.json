@@ -1,0 +1,9 @@
+{
+  "schedule_verdict": "at_risk",
+  "evidence": [
+    "12 critical-path tasks show negative variance against their own baseline finish with zero total float, e.g. 'Schedule for quality check' (baseline finish 2026-07-28, now tracking to 2026-10-01, variance -41d) and 'First Go-Live communication to all suppliers' (baseline 2026-07-13, now tracking to 2026-10-13, variance -59d).",
+    "24 of 485 counted tasks (4.9%) are overdue as of the report date, including 'Configuration and Build phase' and 'Functional Configuration on Staging System/ Setup', both due 2026-04-20 and still In Progress.",
+    "Overall % complete (86.6%) is running ahead of % timeline elapsed (59.1%), which partially offsets the critical-path concern."
+  ],
+  "slippage_summary": "The project is largely complete by volume (86.6% vs 59.1% of the timeline elapsed) but the remaining 12 critical-path, zero-float tasks -- concentrated in quality-check and go-live communication workstreams -- have already slipped 41-63 days behind their original baseline finish dates, so any further delay pushes the go-live date directly."
+}

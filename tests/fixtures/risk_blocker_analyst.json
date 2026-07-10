@@ -1,0 +1,27 @@
+{
+  "blockers": [
+    {
+      "task_name": "Go Value discussion & Project Plan",
+      "description": "Status comment logged as 'Yet to receive Sign off' with no owner or target date recorded.",
+      "owner": null,
+      "days_open": null
+    },
+    {
+      "task_name": "Draft IAD discussion & Sign off",
+      "description": "Status comment logged as 'Yet to receive Sign off'; the Implementation Approach Document cannot proceed until this clears.",
+      "owner": null,
+      "days_open": null
+    },
+    {
+      "task_name": "Working integrations demo for iSupplier &   \nOverall integration summary and next steps discussion",
+      "description": "Comment reads 'TBD ,depends on 66,67,68' -- blocked on three upstream tasks with no resolution date given.",
+      "owner": null,
+      "days_open": null
+    }
+  ],
+  "emerging_risks": [
+    "3 tasks are On Hold ('Supplier Notification template', 'OTK to share D&B creds', 'Enable D & B App') with no comment explaining the hold or an expected resume date.",
+    "9 tasks are marked Not Applicable; worth confirming none were miscategorized rather than genuinely descoped, since none carry a comment justifying the exclusion."
+  ],
+  "severity": "medium"
+}
