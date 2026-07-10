@@ -161,6 +161,64 @@ def coalesce(df: pd.DataFrame, names: list) -> pd.Series:
     return out
 
 
+def _build_parent_positions(levels: pd.Series) -> list:
+    """For each row (by position, in original sheet order), find the nearest
+    preceding row with a strictly smaller Ancestors level -- i.e. its outline
+    parent. The Ancestors column is only a depth number, not a parent pointer,
+    so the parent has to be reconstructed from row order + level, the same
+    way the source planning tool would have rendered the indented outline.
+    Rows with an unparsable level get no parent (hierarchy unknown for them).
+    """
+    parent_pos = [None] * len(levels)
+    stack = []  # list of (level, position), strictly increasing levels
+    for pos, level in enumerate(levels):
+        if pd.isna(level):
+            continue
+        level = int(level)
+        while stack and stack[-1][0] >= level:
+            stack.pop()
+        parent_pos[pos] = stack[-1][1] if stack else None
+        stack.append((level, pos))
+    return parent_pos
+
+
+def _ancestor_positions(pos: int, parent_pos: list) -> set:
+    """All positions above `pos` in its outline branch (parent, grandparent, ...)."""
+    ancestors = set()
+    p = parent_pos[pos]
+    while p is not None and p not in ancestors:
+        ancestors.add(p)
+        p = parent_pos[p]
+    return ancestors
+
+
+def _flag_duplicate_rollups(out: pd.DataFrame) -> pd.Series:
+    """Flag a task name as a duplicate rollup only when it recurs *within the
+    same outline branch* -- one row is a literal ancestor of the other, e.g. a
+    phase-level summary row whose lone child restates the phase's own name.
+    Same-named tasks that live under different modules/phases (disjoint
+    branches, e.g. a repeated task-template name reused per module) are
+    distinct tasks and must NOT be flagged, even though they share a name and
+    appear at the same or different hierarchy levels.
+    """
+    parent_pos = _build_parent_positions(out["ancestors_level"])
+    flagged = [False] * len(out)
+
+    named = out.dropna(subset=["task_name"])
+    for _, group in named.groupby("task_name"):
+        positions = sorted(group.index.tolist())
+        if len(positions) < 2:
+            continue
+        ancestor_sets = {p: _ancestor_positions(p, parent_pos) for p in positions}
+        for i, a in enumerate(positions):
+            for b in positions[i + 1:]:
+                if a in ancestor_sets[b] or b in ancestor_sets[a]:
+                    flagged[a] = True
+                    flagged[b] = True
+
+    return pd.Series(flagged, index=out.index)
+
+
 def combine_text(df: pd.DataFrame, cols: list) -> pd.Series:
     """Concatenate the non-blank text across several free-text columns."""
     def combine_row(row):
@@ -233,12 +291,7 @@ def normalize_dataframe(df: pd.DataFrame, source_file: str):
         "phase_milestone": get_col(df, "Phase/Milestone").map(clean_str),
     })
 
-    # A task name recurring at more than one distinct hierarchy level is the
-    # classic rollup-echo pattern (e.g. "Contract Sign Off" as both a phase
-    # and its own first child task), not necessarily on adjacent rows.
-    levels_per_name = out.dropna(subset=["task_name"]).groupby("task_name")["ancestors_level"].nunique()
-    dup_names = set(levels_per_name[levels_per_name > 1].index)
-    out["is_duplicate_rollup"] = out["task_name"].isin(dup_names)
+    out["is_duplicate_rollup"] = _flag_duplicate_rollups(out)
 
     n_ref = int(out["has_ref_error"].sum())
     if n_ref:
@@ -247,9 +300,10 @@ def normalize_dataframe(df: pd.DataFrame, source_file: str):
 
     n_dup = int(out["is_duplicate_rollup"].sum())
     if n_dup:
+        dup_names = sorted(out.loc[out["is_duplicate_rollup"], "task_name"].unique())
         warnings.append(
             f"{source_file}: {n_dup} duplicate rollup row(s) detected "
-            f"({len(dup_names)} task name(s) recurring at multiple hierarchy levels)"
+            f"({len(dup_names)} task name(s) echoed within the same outline branch)"
         )
 
     for col_name, candidates in [("Schedule Health", ["Schedule Health"]), ("RAG", ["RAG"])]:

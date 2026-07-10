@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from parser import (
     clean_str,
     load_project_plan,
+    normalize_dataframe,
     normalize_rag,
     parse_bool_flag,
     parse_day_count,
@@ -109,3 +110,42 @@ def test_load_s2p_project_has_no_exceptions_and_known_shape():
     assert len(df) == 493
     assert df["project_name"].iloc[0] == "Zycus - Titan S2P Implementation"
     assert "Amber" in df["schedule_health"].dropna().unique()
+
+
+def _synthetic_plan(rows):
+    """rows: list of (ancestors_level, task_name) tuples in outline order."""
+    return pd.DataFrame({
+        "Ancestors": [r[0] for r in rows],
+        "Task Name": [r[1] for r in rows],
+        "Status": ["Not Started"] * len(rows),
+    })
+
+
+def test_same_name_under_different_parent_branches_is_not_flagged():
+    # "Setup" recurs under two sibling modules -- a reused task template,
+    # not a rollup echo, since neither occurrence is nested under the other.
+    raw = _synthetic_plan([
+        (0, "Root"),
+        (1, "Module A"),
+        (2, "Setup"),
+        (1, "Module B"),
+        (2, "Setup"),
+    ])
+    out, _ = normalize_dataframe(raw, source_file="synthetic.xlsx")
+    setup_rows = out[out["task_name"] == "Setup"]
+    assert len(setup_rows) == 2
+    assert not setup_rows["is_duplicate_rollup"].any()
+
+
+def test_parent_echoed_by_sole_child_is_flagged():
+    # The phase-level row's only child restates the phase's own name --
+    # the classic rollup-echo pattern -- so both rows should be flagged.
+    raw = _synthetic_plan([
+        (0, "Root"),
+        (1, "Contract Sign Off"),
+        (2, "Contract Sign Off"),
+    ])
+    out, _ = normalize_dataframe(raw, source_file="synthetic.xlsx")
+    echo_rows = out[out["task_name"] == "Contract Sign Off"]
+    assert len(echo_rows) == 2
+    assert echo_rows["is_duplicate_rollup"].all()
