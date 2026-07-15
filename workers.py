@@ -71,14 +71,15 @@ def _schedule_severity(row: pd.Series, report_ts: pd.Timestamp) -> float:
 
 def _risk_severity(row: pd.Series) -> float:
     score = 0.0
-    comment = (row.get("status_comment") or "").lower()
+    raw_comment = row.get("status_comment")
+    comment = raw_comment.lower() if isinstance(raw_comment, str) else ""
     if any(k in comment for k in BLOCKER_KEYWORDS):
         score += 100.0
     if row.get("on_hold"):
         score += 50.0
     if row.get("not_applicable"):
         score += 10.0
-    if row.get("status_comment"):
+    if comment:
         score += 5.0
     return score
 
